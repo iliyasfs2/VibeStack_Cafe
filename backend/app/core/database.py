@@ -42,10 +42,16 @@ class TimestampMixin:
 def create_engine_and_session_factory(
     settings: Settings,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
+    connect_args: dict[str, object] = {}
+    if settings.DATABASE_URL.startswith("postgresql+asyncpg"):
+        # Disable asyncpg prepared statement cache for PgBouncer / Supabase Pooler compatibility
+        connect_args["statement_cache_size"] = 0
+
     engine = create_async_engine(
         settings.DATABASE_URL,
         echo=settings.DEBUG,
         pool_pre_ping=True,
+        connect_args=connect_args,
     )
     session_factory = async_sessionmaker(
         bind=engine,
